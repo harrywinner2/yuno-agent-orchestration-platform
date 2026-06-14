@@ -20,6 +20,8 @@ A running log of meaningful decisions and phase transitions. One line per entry.
 - 2026-06-14 — Phase 4d: vitest — 5 tests pass (agent CRUD, message delivery, full workflow incl. reject→approve loop with deterministic fake runtime).
 - 2026-06-14 — Phase 4b: frontend (subagent) — React+Vite+Tailwind+React Flow, 9 screens, single live WS hook, typed API client. typecheck + build pass; verified backend serves built SPA with deep-route fallback.
 - 2026-06-14 — Secret guard caught a dummy `sk-test-...` fixture in vitest.config.ts; scrubbed (not a real key) and amended history before any push.
+- 2026-06-14 — Repo (user-authorized public): https://github.com/harrywinner2/yuno-agent-orchestration-platform — pushed on `main`, secret-guard green.
+- 2026-06-14 — Deploy (Railway) + Phase 5 real demo are PENDING the user's OPENAI_API_KEY (+ optional TELEGRAM_BOT_TOKEN). User chose "deploy once keys given." Demo video degraded: no headless-browser MCP connected, so automated screen-record isn't available — will produce TTS narration + script and capture what's possible.
 - 2026-06-14 — Phase 4e: root single-command run (`./setup.sh` + `npm start` / `npm run dev`), Dockerfile + docker-compose (one-command), railway.json, human-sounding README (architecture diagram, OpenCode justification, extension guides).
 
 ## Phase 1 — Expand PRD

@@ -34,5 +34,6 @@ coverage/
 demo/audio/
 demo/clips/
 demo/frames/
+demo/vid/
 demo/package-lock.json
 demo/package.json

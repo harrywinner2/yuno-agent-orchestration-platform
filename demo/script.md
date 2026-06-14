@@ -1,87 +1,125 @@
-# Yuno Orchestrator — Demo Script (~5 minutes)
+# Yuno Orchestrator — Detailed Demo Script (~5.5–6 min)
 
-Narration beats are separated by blank lines (this file feeds `scripts/tts.py`). Stage directions
-in _italics_ / HTML comments are not narrated. Record the matching screen for each beat.
+Beats separated by blank lines (feeds scripts/tts.py). Each beat maps by id to a captured
+screen/clip. This is the long, detailed walkthrough of the live deployed app.
 
-<!-- SETUP: app running on http://localhost:8787 with OPENAI_API_KEY set and a Telegram bot bound to Scout (or Atlas). Have Telegram open on a phone/desktop beside the browser. -->
+<!-- 1 dashboard -->
+Welcome to the Yuno Agent Orchestration Platform. This is a live, deployed system where you
+create AI agents, configure exactly how they behave, connect them into collaborative workflows,
+and watch them carry out real tasks together — calling tools, messaging one another, and even
+talking to a human over Telegram. Everything you'll see is running on a real backend, not a mockup.
+This dashboard is the control room: agents online, active runs, messages today, and estimated cost
+— all updating live over a WebSocket.
 
-## 1 — What this is
+<!-- 2 settings -->
+A quick word on the architecture, because it drives everything. There are three clean layers: the
+web UI you're looking at, the agent runtime, and the persistence layer. The runtime sits behind a
+single adapter interface. Our chosen engine is OpenCode; when its server isn't reachable, the
+platform automatically falls back to a direct OpenAI runtime — same interface, no code changes. The
+Settings screen shows which engine is configured versus active, the default models, and whether the
+provider keys are present — note it only ever shows whether a key is set, never the value itself.
 
-This is the Yuno Agent Orchestration Platform. You create AI agents, configure how they think and
-what they're allowed to do, wire them into workflows, and they execute real tasks together — calling
-tools, messaging each other, and reaching a conclusion. One of them you can talk to from Telegram.
+<!-- 3 agents -->
+Here's the agent roster. Each agent has a role, a model, a tool allowlist, and any channels it's
+connected to. The colored avatars are role accents — purple for the coder, amber for the reviewer,
+green for the deployer, and so on. Status dots show whether each one is idle, running, or in error,
+and they pulse in real time as agents wake up and work.
 
-<!-- Show the Dashboard: metrics row, agent status grid, empty-ish live feed. -->
+<!-- 4 agentnew -->
+Creating an agent is fully supported from the UI — full create, edit, and delete. You give it a
+name, a role, the model it should use, and a system prompt that defines its personality and
+expertise. But identity is only the beginning. The real power is in how deeply you can configure
+each agent — let's walk through every dimension on this fully-loaded analyst agent.
 
-## 2 — The agents
+<!-- 5 identity -->
+First, identity: the name, role, model, and the system prompt that shapes how the agent thinks and
+responds. This is where personality lives.
 
-Here are our agents. Each one has a role, a model, a tool allowlist, and a channel. Let's open Atlas,
-our Coder.
+<!-- 6 tools -->
+Tools: each agent gets an explicit allowlist of capabilities. Web search, HTTP fetch, a calculator,
+file writing, a sandboxed shell, and agent-to-agent messaging. The agent can only ever use the
+tools you've granted here — nothing more.
 
-<!-- Click Agents, then Atlas. -->
+<!-- 7 memory -->
+Memory: persistent facts and preferences the agent carries across every session. This agent
+remembers who it works for, the domain it covers, and the tone to write in. That memory is injected
+into every turn, so the agent stays consistent over time.
 
-## 3 — Configuration depth
+<!-- 8 schedules -->
+Schedules: cron jobs or fixed intervals that wake the agent on its own to do work — like posting a
+morning brief every day at nine, or polling hourly for model releases. This is what makes agents
+proactive rather than purely reactive.
 
-Everything about an agent is configurable. Its identity and system prompt. The exact tools it can
-touch. Schedules that wake it on a cron or interval. Persistent memory it carries across sessions.
-Skills — named procedures. Interaction rules for what it can do on its own versus what needs approval.
-And guardrails: a cost cap, a per-run call limit, and blocked actions. This is the configurability the
-whole platform is built around.
+<!-- 9 skills -->
+Skills: reusable, named procedures that chain several tools into a repeatable play. Here, a market
+scan and a fact-check — each a defined sequence of steps the agent can follow on demand.
 
-<!-- Click through the editor tabs: Identity, Tools, Schedules, Memory, Skills, Interaction rules, Guardrails. -->
+<!-- 10 rules -->
+Interaction rules decide what the agent may do autonomously versus what needs a human to approve.
+Search and fetch run automatically here, but sending messages to other agents is set to require
+approval — a simple, powerful guardrail on autonomy.
 
-## 4 — The workflow
+<!-- 11 guardrails -->
+And guardrails put hard limits on every run: a maximum cost in dollars, a cap on the number of tool
+calls, and a list of outright blocked actions. Together these dimensions — identity, tools, memory,
+schedules, skills, rules, and guardrails — are what let you shape an agent precisely.
 
-Now the orchestration. This is the Dev Pipeline. It's a graph, not hardcoded logic. Atlas the Coder
-writes code and hands it to Sentinel the Reviewer. If Sentinel approves, it goes to Forge to deploy.
-If Sentinel rejects, the work loops straight back to Atlas with feedback. You can rewire any of this
-by dragging nodes and edges.
+<!-- 12 runonce -->
+You can run any single agent on its own to test it. I'll give this coder agent a quick task. It
+calls a real tool, does the work, and returns the result — and notice we track the exact tokens in
+and out plus the estimated cost for that turn. This is a real model call against a real runtime.
 
-<!-- Open Workflows -> Dev Pipeline. Point at the green approve edge to Forge and the dashed red reject edge looping back to Atlas. -->
+<!-- 13 workflows -->
+Now the orchestration. Workflows connect agents into a pipeline. The platform ships with loadable,
+editable templates — a development pipeline and a research pipeline — so you can go from zero to a
+working multi-agent workflow in seconds, then customize.
 
-## 5 — Run it
+<!-- 14 builder -->
+This is the visual workflow builder. It's a real graph, not hardcoded logic. The Coder hands work
+to the Reviewer; if the Reviewer approves, the green edge sends it to the Deployer; if it rejects,
+the dashed red edge loops the work straight back to the Coder with feedback. You can drag nodes,
+draw new connections, and change any edge's condition. The feedback loop is data you can edit, not
+code you have to rewrite.
 
-Let's give it a real task: write a Python function for the nth Fibonacci number, with input
-validation. I'll run the workflow and switch to the live view.
+<!-- 15 liverun -->
+Let's run it on a real task and watch the platform live. As the workflow executes, agent statuses
+flip to running, the activity feed streams every step, inter-agent messages appear, and the cost
+ticks up — all in real time, pushed over the WebSocket. This is genuine live monitoring of agents
+actually working.
 
-<!-- Click Run, type the task, submit. -->
+<!-- 16 rejectloop -->
+Here's the moment that matters. The Coder wrote a median function and handed it to the Reviewer. The
+Reviewer rejected it — verdict rejected — with specific, actionable feedback: it was mutating the
+caller's input list. That rejection fires the feedback edge, and the work loops back to the Coder.
+This is the configurable feedback loop doing real work.
 
-## 6 — Agents actually working
+<!-- 17 approve -->
+The Coder revises based on that feedback and resubmits. This time the Reviewer approves — verdict
+approved — and the workflow advances down the green edge to the Deployer, which ships it and reports
+a deployment summary. Reject, revise, approve, deploy: a complete autonomous cycle that reached a
+real conclusion.
 
-Watch the nodes light up as each agent takes its turn. Atlas is writing and saving code with a real
-file-write tool. Now Sentinel is reviewing it. This first pass is rejected — see the edge fire back to
-Atlas with specific feedback. Atlas revises. Sentinel approves the second version. Forge deploys. The
-whole exchange — every handoff between agents — is streaming in live and being persisted.
+<!-- 18 rundetail -->
+The full run is captured in detail: every step in order, each agent's input and output, the tools
+they called, the approved-and-rejected verdicts, and the tokens and cost for the whole run. Nothing
+here is staged — it's exactly what the runtime did, persisted for inspection.
 
-<!-- Show the run detail / live overlay: step timeline, the rejected verdict, the loop, then approved, then deploy. -->
+<!-- 19 messages -->
+Every message between agents is persisted, too. The message trail shows the complete conversation —
+each handoff from one agent to the next, filterable by agent-to-agent traffic or by external
+channel. This is the durable record of how the work actually flowed.
 
-## 7 — The trail
+<!-- 20 telegram -->
+Finally, the human in the loop. One agent is connected to Telegram. I sent it a real message from
+the Telegram app, and it replied — using its own personality, memory, and tools — even saving a
+file as part of its answer. That whole exchange streams into the platform's live monitoring and the
+message trail, right next to the agent-to-agent traffic.
 
-Here's the full run afterward: each step with its input and output, the tool calls the agents made,
-the reject-then-approve verdicts, tokens and estimated cost, and the complete inter-agent message
-trail. Nothing here is faked — it's what the runtime actually did.
+<!-- 21 dashboard2 -->
+And we're back at the dashboard, now reflecting everything that just happened: the completed run,
+the messages, and the updated cost — the whole system observable in one place, in real time.
 
-<!-- Scroll the Run detail page: steps, tool calls, messages, cost. -->
-
-## 8 — Talking to an agent from Telegram
-
-The last piece: a human in the loop. One agent is connected to Telegram. I'll send it a message from
-the phone right now.
-
-<!-- Switch to Telegram. Type: "Hey — what did the dev pipeline just ship, and can you summarize the Fibonacci solution?" -->
-
-## 9 — A real response
-
-And it replies — using its own personality, its memory, and its tools. That inbound message and the
-agent's reply show up in the platform's live monitoring and message trail too, right alongside the
-agent-to-agent traffic.
-
-<!-- Show the Channels screen / Messages trail with the Telegram exchange appearing live. -->
-
-## 10 — Wrap
-
-So: configurable agents on a real runtime, collaborating through a graph-defined workflow with a
-working feedback loop, a human reachable through Telegram, and everything persisted and monitored live.
-That's the end-to-end loop. Thanks for watching.
-
-<!-- End on the Dashboard showing the completed run and updated cost. -->
+<!-- 22 wrap -->
+So that's Yuno: agents you can configure across seven dimensions, running on a real runtime,
+collaborating through an editable graph with a working feedback loop, reachable by a human over
+Telegram, with everything persisted and monitored live. Thanks for watching.

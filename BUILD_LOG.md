@@ -21,7 +21,11 @@ A running log of meaningful decisions and phase transitions. One line per entry.
 - 2026-06-14 — Phase 4b: frontend (subagent) — React+Vite+Tailwind+React Flow, 9 screens, single live WS hook, typed API client. typecheck + build pass; verified backend serves built SPA with deep-route fallback.
 - 2026-06-14 — Secret guard caught a dummy `sk-test-...` fixture in vitest.config.ts; scrubbed (not a real key) and amended history before any push.
 - 2026-06-14 — Repo (user-authorized public): https://github.com/harrywinner2/yuno-agent-orchestration-platform — pushed on `main`, secret-guard green.
-- 2026-06-14 — Deploy (Railway) + Phase 5 real demo are PENDING the user's OPENAI_API_KEY (+ optional TELEGRAM_BOT_TOKEN). User chose "deploy once keys given." Demo video degraded: no headless-browser MCP connected, so automated screen-record isn't available — will produce TTS narration + script and capture what's possible.
+- 2026-06-14 — Keys received from user (OpenAI + Telegram), written to untracked .env. Real ad-hoc agent turn verified locally (calc tool, correct answer, token/cost).
+- 2026-06-14 — Channel: user chose Telegram. Bot @younodemo_bot connected, bound to Atlas.
+- 2026-06-14 — Deploy: Railway project `yuno-orchestrator`, service `yuno`, secrets set via `railway add --variables` (never in image/git). First deploy failed (Dockerfile set NODE_ENV=production before npm ci → tsx devDep missing); fixed with `npm ci --include=dev`, redeployed. LIVE: https://yuno-production-d3bc.up.railway.app
+- 2026-06-14 — Live verify: /health 200, settings keys present (values hidden), 6 agents seeded, SPA + deep routes served, Telegram connected. Ran Dev Pipeline END-TO-END ON PROD: Atlas (file_write) → Sentinel (approved) → Forge (deploy), 2 handoff messages persisted, $0.00087. Core 40% demo verified live.
+- 2026-06-14 — Phase 5 demo: no browser MCP, so self-installed Playwright+Chromium and captured 10 real screenshots of the LIVE app; TTS narration via OpenAI; assembled demo/demo.mp4 (1920x1080, ~2.8 min). Telegram human-chat beat shows the connected channel; a live human exchange needs the user to message @younodemo_bot (then beats 8/9 can be refreshed).
 - 2026-06-14 — Phase 4e: root single-command run (`./setup.sh` + `npm start` / `npm run dev`), Dockerfile + docker-compose (one-command), railway.json, human-sounding README (architecture diagram, OpenCode justification, extension guides).
 
 ## Phase 1 — Expand PRD

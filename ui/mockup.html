@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Yuno — AI Agent Orchestration Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root {
+  /* Surfaces — layered dark slate */
+  --bg:          #0b0f17;
+  --surface-1:   #111722;
+  --surface-2:   #182030;
+  --surface-3:   #1f2937;
+  --border:      #26303f;
+  --border-soft: #1a2230;
+
+  /* Text */
+  --text:        #e8edf4;
+  --text-dim:    #9aa7b8;
+  --text-faint:  #5f6c7d;
+
+  /* Brand */
+  --navy:        #1d2942;
+  --accent:      #4f8cff;
+  --accent-2:    #6ee7ff;
+  --accent-dim:  rgba(79,140,255,0.14);
+
+  /* Status */
+  --ok:          #34d399;
+  --warn:        #fbbf24;
+  --err:         #f87171;
+  --idle:        #64748b;
+
+  /* Role accents */
+  --role-coder:    #a78bfa;
+  --role-reviewer: #f59e0b;
+  --role-deployer: #34d399;
+  --role-research: #38bdf8;
+
+  /* Type */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+
+  /* Scale */
+  --fs-xs: 11px; --fs-sm: 12px; --fs-base: 14px; --fs-md: 15px;
+  --fs-lg: 18px; --fs-xl: 24px; --fs-2xl: 32px;
+
+  /* Shape & depth */
+  --radius:    10px;
+  --radius-sm: 6px;
+  --radius-lg: 16px;
+  --shadow:    0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.32);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+
+  /* Spacing */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+
+  /* Motion */
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --dur:  160ms;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+.mono { font-family: var(--font-mono); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 6px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Layout ---------- */
+.app { display: grid; grid-template-columns: 232px 1fr; height: 100vh; }
+
+.sidebar {
+  background: var(--surface-1);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.brand {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: 18px var(--sp-5);
+  border-bottom: 1px solid var(--border);
+  height: 57px;
+}
+.brand .logo {
+  width: 26px; height: 26px; border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), var(--navy));
+  display: grid; place-items: center; flex: 0 0 auto;
+}
+.brand .name { font-weight: 700; font-size: var(--fs-md); letter-spacing: -.01em; }
+.brand .name small { display:block; font-weight:500; font-size:10px; color: var(--text-faint); letter-spacing:.04em; text-transform:uppercase; }
+
+.nav { padding: var(--sp-3); display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1; }
+.nav-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em; color: var(--text-faint); padding: var(--sp-4) var(--sp-3) var(--sp-2); }
+.nav a {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: 9px var(--sp-3); border-radius: var(--radius-sm);
+  color: var(--text-dim); font-size: var(--fs-base); font-weight: 500;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.nav a svg { width: 17px; height: 17px; flex: 0 0 auto; opacity: .85; }
+.nav a:hover { background: var(--surface-3); color: var(--text); }
+.nav a.active { background: var(--accent-dim); color: var(--accent-2); }
+.nav a.active svg { opacity: 1; }
+.nav a .count { margin-left: auto; font-size: var(--fs-xs); color: var(--text-faint); font-family: var(--font-mono); }
+
+.sidebar-foot { padding: var(--sp-4); border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text-faint); }
+.sidebar-foot .row { display:flex; align-items:center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.sidebar-foot .row:last-child { margin-bottom:0; }
+
+.main { display: flex; flex-direction: column; overflow: hidden; }
+.topbar {
+  height: 56px; flex: 0 0 auto;
+  border-bottom: 1px solid var(--border);
+  background: rgba(17,23,34,.6); backdrop-filter: blur(8px);
+  display: flex; align-items: center; gap: var(--sp-4);
+  padding: 0 var(--sp-6);
+}
+.topbar .crumbs { font-size: var(--fs-base); color: var(--text-dim); display:flex; align-items:center; gap: var(--sp-2); }
+.topbar .crumbs b { color: var(--text); font-weight: 600; }
+.topbar .spacer { flex: 1; }
+.topbar .pill {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 999px; padding: 5px 12px; font-size: var(--fs-sm); color: var(--text-dim);
+}
+.topbar .pill.live { color: var(--accent-2); border-color: rgba(110,231,255,.3); }
+.topbar .cost b { color: var(--text); font-family: var(--font-mono); }
+
+.content { flex: 1; overflow-y: auto; padding: var(--sp-6); }
+.wrap { max-width: 1280px; margin: 0 auto; }
+.wrap-full { max-width: 1500px; margin: 0 auto; }
+
+/* ---------- Generic ---------- */
+.page-head { display: flex; align-items: flex-start; gap: var(--sp-4); margin-bottom: var(--sp-6); }
+.page-head h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.02em; }
+.page-head p { color: var(--text-dim); font-size: var(--fs-base); margin-top: 2px; }
+.page-head .spacer { flex: 1; }
+
+.section-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); font-weight: 600; margin-bottom: var(--sp-3); }
+
+.card {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm);
+}
+.card-pad { padding: var(--sp-5); }
+.card-head { display:flex; align-items:center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border); }
+.card-head h3 { font-size: var(--fs-md); font-weight: 600; }
+.card-head .spacer { flex:1; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  padding: 8px 14px; font-size: var(--fs-base); font-weight: 600;
+  transition: all var(--dur) var(--ease); background: var(--surface-2);
+  color: var(--text); border-color: var(--border);
+}
+.btn svg { width: 15px; height: 15px; }
+.btn:hover { background: var(--surface-3); }
+.btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+.btn.primary:hover { background: #6a9dff; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text-dim); }
+.btn.ghost:hover { background: var(--surface-3); color: var(--text); }
+.btn.danger { color: var(--err); border-color: rgba(248,113,113,.3); background: rgba(248,113,113,.08); }
+.btn.danger:hover { background: rgba(248,113,113,.16); }
+.btn.sm { padding: 5px 10px; font-size: var(--fs-sm); }
+.btn.icon { padding: 6px; }
+
+/* Status dots */
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex:0 0 auto; }
+.dot.idle { background: var(--idle); }
+.dot.running { background: var(--accent-2); box-shadow: 0 0 0 0 rgba(110,231,255,.7); animation: pulse 1.6s infinite; }
+.dot.ok, .dot.done, .dot.approved, .dot.connected { background: var(--ok); }
+.dot.error, .dot.failed, .dot.rejected, .dot.disconnected { background: var(--err); }
+.dot.warn, .dot.needs_approval { background: var(--warn); }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(110,231,255,.55); }
+  70% { box-shadow: 0 0 0 7px rgba(110,231,255,0); }
+  100% { box-shadow: 0 0 0 0 rgba(110,231,255,0); }
+}
+
+/* Badges */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: var(--fs-xs); font-weight: 600; padding: 3px 8px; border-radius: 999px;
+  background: var(--surface-3); color: var(--text-dim);
+}
+.badge.idle { background: rgba(100,116,139,.16); color: #9fb0c4; }
+.badge.running { background: rgba(110,231,255,.14); color: var(--accent-2); }
+.badge.ok, .badge.done, .badge.approved, .badge.connected { background: rgba(52,211,153,.14); color: var(--ok); }
+.badge.error, .badge.failed, .badge.rejected, .badge.disconnected { background: rgba(248,113,113,.14); color: var(--err); }
+.badge.warn, .badge.needs_approval { background: rgba(251,191,36,.14); color: var(--warn); }
+.badge.accent { background: var(--accent-dim); color: var(--accent-2); }
+.badge.coder { background: rgba(167,139,250,.14); color: var(--role-coder); }
+.badge.reviewer { background: rgba(245,158,11,.14); color: var(--role-reviewer); }
+.badge.deployer { background: rgba(52,211,153,.14); color: var(--role-deployer); }
+.badge.research { background: rgba(56,189,248,.14); color: var(--role-research); }
+.badge.tool { background: var(--surface-2); border:1px solid var(--border); color: var(--text-dim); font-family: var(--font-mono); }
+
+/* Metrics */
+.metric-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-6); }
+.metric { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-5); position: relative; overflow:hidden; }
+.metric .label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing:.06em; color: var(--text-dim); display:flex; align-items:center; gap: var(--sp-2); }
+.metric .label svg { width:14px; height:14px; }
+.metric .val { font-size: var(--fs-2xl); font-weight: 700; margin-top: var(--sp-2); letter-spacing:-.02em; font-family: var(--font-mono); }
+.metric .delta { font-size: var(--fs-sm); margin-top: 4px; }
+.metric .delta.up { color: var(--ok); }
+.metric .delta.flat { color: var(--text-faint); }
+.metric.accent-edge::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background: var(--accent); }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing:.05em;
+  color: var(--text-faint); font-weight: 600; padding: 10px var(--sp-4);
+  border-bottom: 1px solid var(--border); position: sticky; top:0; background: var(--surface-1);
+}
+tbody td { padding: 12px var(--sp-4); border-bottom: 1px solid var(--border-soft); font-size: var(--fs-base); vertical-align: middle; }
+tbody tr { transition: background var(--dur) var(--ease); cursor: default; }
+tbody tr:hover { background: var(--surface-3); }
+tbody tr.clickable { cursor: pointer; }
+
+/* Avatar */
+.avatar { width: 30px; height: 30px; border-radius: 8px; display:grid; place-items:center; font-weight:700; font-size: var(--fs-sm); flex:0 0 auto; }
+.avatar.coder { background: rgba(167,139,250,.18); color: var(--role-coder); }
+.avatar.reviewer { background: rgba(245,158,11,.18); color: var(--role-reviewer); }
+.avatar.deployer { background: rgba(52,211,153,.18); color: var(--role-deployer); }
+.avatar.research { background: rgba(56,189,248,.18); color: var(--role-research); }
+.avatar.lg { width: 44px; height: 44px; border-radius: 11px; font-size: var(--fs-md); }
+
+.agent-cell { display:flex; align-items:center; gap: var(--sp-3); }
+.agent-cell .meta b { font-weight:600; display:block; }
+.agent-cell .meta span { font-size: var(--fs-sm); color: var(--text-faint); }
+
+/* Grid of cards */
+.grid { display: grid; gap: var(--sp-4); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+/* Agent card */
+.agent-card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: var(--sp-5); position: relative; transition: all var(--dur) var(--ease); cursor: pointer;
+  border-left: 3px solid var(--border);
+}
+.agent-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+.agent-card.coder { border-left-color: var(--role-coder); }
+.agent-card.reviewer { border-left-color: var(--role-reviewer); }
+.agent-card.deployer { border-left-color: var(--role-deployer); }
+.agent-card.research { border-left-color: var(--role-research); }
+.agent-card .top { display:flex; align-items:flex-start; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.agent-card .top .meta { flex:1; }
+.agent-card .top .meta h3 { font-size: var(--fs-md); font-weight:600; }
+.agent-card .top .meta .role { font-size: var(--fs-sm); color: var(--text-dim); }
+.agent-card .desc { font-size: var(--fs-sm); color: var(--text-dim); line-height:1.45; margin-bottom: var(--sp-4); min-height: 34px; }
+.agent-card .foot { display:flex; align-items:center; gap: var(--sp-2); flex-wrap:wrap; font-size: var(--fs-xs); color: var(--text-faint); }
+.agent-card .foot .mono { color: var(--text-dim); }
+
+/* Activity feed */
+.feed { display: flex; flex-direction: column; }
+.feed-item { display:flex; gap: var(--sp-3); padding: 11px var(--sp-5); border-bottom: 1px solid var(--border-soft); font-size: var(--fs-sm); animation: fadein .4s var(--ease); }
+.feed-item:last-child { border-bottom:none; }
+.feed-item .ts { font-family: var(--font-mono); color: var(--text-faint); font-size: var(--fs-xs); flex:0 0 64px; padding-top:1px; }
+.feed-item .ic { flex:0 0 auto; margin-top:1px; }
+.feed-item .ic svg { width:15px; height:15px; }
+.feed-item .body { flex:1; color: var(--text-dim); line-height:1.45; }
+.feed-item .body b { color: var(--text); font-weight:600; }
+.feed-item .body .mono { color: var(--accent-2); }
+@keyframes fadein { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform:none; } }
+
+/* Progress */
+.progress { height:6px; border-radius:3px; background: var(--surface-3); overflow:hidden; }
+.progress > i { display:block; height:100%; background: var(--accent); border-radius:3px; }
+.progress.running > i { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+/* Run row */
+.run-row { display:flex; align-items:center; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border-soft); }
+.run-row:last-child { border-bottom:none; }
+.run-row .name { flex:0 0 200px; }
+.run-row .name b { display:block; font-weight:600; }
+.run-row .name .mono { font-size: var(--fs-xs); color: var(--text-faint); }
+.run-row .prog { flex:1; }
+.run-row .prog .meta { display:flex; justify-content:space-between; font-size: var(--fs-xs); color: var(--text-faint); margin-bottom:5px; }
+
+/* mini status grid */
+.status-grid { display:grid; grid-template-columns: repeat(2,1fr); gap: var(--sp-3); }
+.status-cell { display:flex; align-items:center; gap: var(--sp-3); padding: var(--sp-3); background: var(--surface-2); border-radius: var(--radius-sm); border:1px solid var(--border); }
+.status-cell .meta { flex:1; min-width:0; }
+.status-cell .meta b { display:block; font-size: var(--fs-sm); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.status-cell .meta span { font-size: var(--fs-xs); color: var(--text-faint); }
+
+/* ---------- Tabs (agent editor) ---------- */
+.tabs { display:flex; gap:2px; border-bottom: 1px solid var(--border); margin-bottom: var(--sp-6); overflow-x:auto; }
+.tab { padding: 10px var(--sp-4); font-size: var(--fs-base); font-weight:500; color: var(--text-dim); border-bottom: 2px solid transparent; white-space:nowrap; background:none; border-top:none; border-left:none; border-right:none; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent-2); border-bottom-color: var(--accent); }
+.tabpane { display:none; }
+.tabpane.active { display:block; animation: fadein .25s var(--ease); }
+
+/* Form */
+.field { margin-bottom: var(--sp-5); }
+.field label { display:block; font-size: var(--fs-sm); font-weight:600; color: var(--text-dim); margin-bottom: var(--sp-2); }
+.field .hint { font-size: var(--fs-xs); color: var(--text-faint); margin-top: 5px; }
+.input, .textarea, .select {
+  width:100%; background: var(--surface-2); border:1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); padding: 9px 12px; font-size: var(--fs-base); font-family: inherit; transition: border var(--dur), box-shadow var(--dur);
+}
+.input:focus, .textarea:focus, .select:focus { outline:none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,140,255,.25); }
+.textarea { resize: vertical; min-height: 90px; font-family: var(--font-mono); font-size: var(--fs-sm); line-height:1.55; }
+.field-row { display:grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+
+/* Toggle */
+.toggle { width:38px; height:22px; border-radius:999px; background: var(--surface-3); border:1px solid var(--border); position:relative; transition: background var(--dur); flex:0 0 auto; }
+.toggle::after { content:''; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition: transform var(--dur) var(--ease); }
+.toggle.on { background: var(--accent); border-color: var(--accent); }
+.toggle.on::after { transform: translateX(16px); }
+
+/* tool / list row */
+.list-row { display:flex; align-items:center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border:1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); margin-bottom: var(--sp-2); }
+.list-row .meta { flex:1; min-width:0; }
+.list-row .meta b { font-weight:600; }
+.list-row .meta .mono, .list-row .meta span { font-size: var(--fs-sm); color: var(--text-faint); }
+
+/* KV memory */
+.kv-row { display:grid; grid-template-columns: 140px 1fr 110px auto; gap: var(--sp-3); align-items:center; padding: var(--sp-3) var(--sp-4); border-bottom:1px solid var(--border-soft); font-size: var(--fs-sm); }
+.kv-row .k { font-family: var(--font-mono); color: var(--accent-2); }
+.kv-row .v { color: var(--text); }
+
+/* Transcript */
+.transcript { background: var(--bg); border:1px solid var(--border); border-radius: var(--radius); padding: var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-sm); line-height:1.6; max-height: 420px; overflow-y:auto; }
+.tline { display:flex; gap: var(--sp-3); padding: 3px 0; }
+.tline .gut { color: var(--text-faint); flex:0 0 30px; text-align:right; user-select:none; }
+.tline .lvl { flex:0 0 3px; border-radius:2px; }
+.tline .txt { flex:1; color: var(--text-dim); white-space:pre-wrap; }
+.tline .txt .who { font-weight:600; }
+.tline.system .txt { color: var(--text-faint); }
+.tline .txt b { color: var(--text); }
+
+/* ---------- Workflow builder ---------- */
+.builder { display:grid; grid-template-columns: 220px 1fr 300px; gap: 0; height: calc(100vh - 56px); }
+.palette { background: var(--surface-1); border-right:1px solid var(--border); padding: var(--sp-4); overflow-y:auto; }
+.palette h4 { font-size: var(--fs-xs); text-transform:uppercase; letter-spacing:.06em; color: var(--text-faint); margin: var(--sp-4) 0 var(--sp-2); }
+.palette h4:first-child { margin-top:0; }
+.pal-item { display:flex; align-items:center; gap: var(--sp-3); padding: var(--sp-3); border:1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); margin-bottom: var(--sp-2); cursor:grab; font-size: var(--fs-sm); transition: border var(--dur); }
+.pal-item:hover { border-color: var(--accent); }
+.pal-item svg { width:15px; height:15px; color: var(--text-dim); }
+
+.canvas-wrap { position:relative; overflow:auto; background:
+  radial-gradient(circle at 1px 1px, rgba(255,255,255,.04) 1px, transparent 0) 0 0 / 22px 22px,
+  var(--bg); }
+.canvas-toolbar { position:absolute; top: var(--sp-4); left: var(--sp-4); right: var(--sp-4); display:flex; align-items:center; gap: var(--sp-3); z-index:5; }
+.canvas-toolbar .pill { background: var(--surface-1); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size: var(--fs-sm); color: var(--text-dim); display:inline-flex; align-items:center; gap: var(--sp-2); }
+.canvas { position:relative; width: 900px; height: 560px; margin: 70px auto 40px; }
+
+.node {
+  position:absolute; width: 200px; background: var(--surface-1); border:1px solid var(--border);
+  border-radius: var(--radius); padding: var(--sp-4); box-shadow: var(--shadow); cursor:pointer;
+  border-top: 3px solid var(--border); transition: box-shadow var(--dur), border-color var(--dur);
+}
+.node:hover { border-color: var(--accent); }
+.node.coder { border-top-color: var(--role-coder); }
+.node.reviewer { border-top-color: var(--role-reviewer); }
+.node.deployer { border-top-color: var(--role-deployer); }
+.node.research { border-top-color: var(--role-research); }
+.node.active-run { box-shadow: 0 0 0 2px var(--accent-2), var(--shadow); }
+.node .nhead { display:flex; align-items:center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.node .nhead b { font-weight:600; font-size: var(--fs-base); flex:1; }
+.node .nrole { font-size: var(--fs-xs); color: var(--text-faint); margin-bottom: var(--sp-3); }
+.node .ntools { display:flex; gap:4px; flex-wrap:wrap; }
+.node .ntools .badge { font-size:10px; padding: 2px 6px; }
+.node .nport { position:absolute; width:10px; height:10px; border-radius:50%; background: var(--surface-3); border:2px solid var(--accent); }
+.node .nport.in { left:-6px; top:50%; transform:translateY(-50%); }
+.node .nport.out { right:-6px; top:50%; transform:translateY(-50%); }
+
+.edge-label { position:absolute; font-size: var(--fs-xs); font-weight:600; padding: 2px 8px; border-radius:999px; z-index:3; }
+.edge-label.approve { background: rgba(52,211,153,.16); color: var(--ok); border:1px solid rgba(52,211,153,.3); }
+.edge-label.reject { background: rgba(248,113,113,.16); color: var(--err); border:1px solid rgba(248,113,113,.3); }
+.edge-label.always { background: var(--surface-2); color: var(--text-dim); border:1px solid var(--border); }
+
+.inspector { background: var(--surface-1); border-left:1px solid var(--border); padding: var(--sp-5); overflow-y:auto; }
+.inspector h4 { font-size: var(--fs-xs); text-transform:uppercase; letter-spacing:.06em; color: var(--text-faint); margin-bottom: var(--sp-3); }
+
+/* timeline */
+.timeline { position:relative; padding-left: var(--sp-6); }
+.timeline::before { content:''; position:absolute; left:9px; top:6px; bottom:6px; width:2px; background: var(--border); }
+.tl-item { position:relative; padding-bottom: var(--sp-5); }
+.tl-item::before { content:''; position:absolute; left:-21px; top:4px; width:14px; height:14px; border-radius:50%; background: var(--surface-2); border:3px solid var(--idle); }
+.tl-item.done::before { border-color: var(--ok); background: var(--ok); }
+.tl-item.running::before { border-color: var(--accent-2); background: var(--accent-2); animation: pulse 1.6s infinite; }
+.tl-item.rejected::before { border-color: var(--err); background: var(--err); }
+.tl-item .tl-head { display:flex; align-items:center; gap: var(--sp-3); margin-bottom: var(--sp-2); }
+.tl-item .tl-head b { font-weight:600; }
+.tl-item .tl-head .mono { font-size: var(--fs-xs); color: var(--text-faint); margin-left:auto; }
+.tl-body { background: var(--surface-1); border:1px solid var(--border); border-radius: var(--radius); padding: var(--sp-4); font-size: var(--fs-sm); color: var(--text-dim); }
+.tl-body .io { font-family: var(--font-mono); font-size: var(--fs-xs); background: var(--bg); border:1px solid var(--border-soft); border-radius: var(--radius-sm); padding: var(--sp-3); margin-top: var(--sp-2); white-space:pre-wrap; color: var(--text-dim); }
+.tl-body .stats { display:flex; gap: var(--sp-4); margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-faint); font-family: var(--font-mono); flex-wrap:wrap; }
+
+/* message trail */
+.msg { display:flex; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); border-bottom:1px solid var(--border-soft); }
+.msg .dir { flex:0 0 auto; margin-top:2px; }
+.msg .dir svg { width:16px; height:16px; }
+.msg .mbody { flex:1; min-width:0; }
+.msg .mhead { display:flex; align-items:center; gap: var(--sp-2); font-size: var(--fs-sm); margin-bottom:3px; flex-wrap:wrap; }
+.msg .mhead .from { font-weight:600; }
+.msg .mhead .arrow { color: var(--text-faint); }
+.msg .mhead .to { color: var(--text-dim); }
+.msg .mhead .ts { margin-left:auto; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint); }
+.msg .mtext { font-size: var(--fs-base); color: var(--text-dim); line-height:1.45; }
+.msg .mtext .mono { background: var(--surface-2); padding:1px 5px; border-radius:4px; font-size: var(--fs-sm); color: var(--accent-2); }
+
+/* filters */
+.filters { display:flex; gap: var(--sp-2); margin-bottom: var(--sp-4); flex-wrap:wrap; align-items:center; }
+.chip { padding: 5px 12px; border-radius:999px; border:1px solid var(--border); background: var(--surface-1); color: var(--text-dim); font-size: var(--fs-sm); font-weight:500; }
+.chip.active { background: var(--accent-dim); color: var(--accent-2); border-color: rgba(79,140,255,.4); }
+.chip:hover { color: var(--text); }
+
+/* telegram chat */
+.chat { background: var(--bg); border:1px solid var(--border); border-radius: var(--radius); padding: var(--sp-5); display:flex; flex-direction:column; gap: var(--sp-3); max-height: 500px; overflow-y:auto; }
+.bubble { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: var(--fs-base); line-height:1.45; }
+.bubble.in { align-self:flex-start; background: var(--surface-2); border:1px solid var(--border); border-bottom-left-radius:4px; }
+.bubble.out { align-self:flex-end; background: var(--accent); color:#fff; border-bottom-right-radius:4px; }
+.bubble .b-meta { font-size:10px; opacity:.7; margin-top:4px; font-family: var(--font-mono); }
+
+/* empty / loading */
+.empty { text-align:center; padding: var(--sp-8) var(--sp-6); color: var(--text-faint); }
+.empty svg { width:38px; height:38px; opacity:.5; margin-bottom: var(--sp-3); }
+.empty h3 { color: var(--text-dim); font-size: var(--fs-md); margin-bottom: var(--sp-2); }
+.skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--radius-sm); }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+.divider { height:1px; background: var(--border); margin: var(--sp-5) 0; }
+.muted { color: var(--text-dim); }
+.faint { color: var(--text-faint); }
+.right { text-align:right; }
+.nowrap { white-space:nowrap; }
+.gap-s { display:flex; gap: var(--sp-2); align-items:center; }
+.gap-m { display:flex; gap: var(--sp-3); align-items:center; }
+.stack { display:flex; flex-direction:column; gap: var(--sp-4); }
+
+/* route handling */
+.route { display:none; }
+.route.active { display:block; }
+
+@media (max-width: 1100px) {
+  .metric-row { grid-template-columns: repeat(2,1fr); }
+  .grid-3 { grid-template-columns: repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.4" fill="#fff"/></svg>
+      </div>
+      <div class="name">Yuno<small>Orchestrator</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-label">Operate</div>
+      <a href="#/" data-route="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg> Dashboard</a>
+      <a href="#/agents" data-route="/agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 7a3 3 0 0 1 0 6"/><path d="M19.5 19a5 5 0 0 0-3.5-4.7"/></svg> Agents <span class="count">5</span></a>
+      <a href="#/workflows" data-route="/workflows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="6" height="5" rx="1.2"/><rect x="15" y="4" width="6" height="5" rx="1.2"/><rect x="9" y="15" width="6" height="5" rx="1.2"/><path d="M6 9v3h12V9M12 12v3"/></svg> Workflows <span class="count">4</span></a>
+      <div class="nav-label">Inspect</div>
+      <a href="#/channels" data-route="/channels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m21.5 4-9 13.5-3-4.5-6-2 18-7Z"/><path d="m21.5 4-9.5 9"/></svg> Channels <span class="count">1</span></a>
+      <a href="#/messages" data-route="/messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg> Message trail</a>
+      <a href="#/settings" data-route="/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4 15a2 2 0 0 1 0-4 1.6 1.6 0 0 0 1.1-2.7l-.1-.1A2 2 0 1 1 7.8 5.4l.1.1A1.6 1.6 0 0 0 10.6 4.6V4a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 20 11a2 2 0 0 1 0 4Z"/></svg> Settings</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="row"><span class="dot connected"></span> Runtime <span class="mono" style="color:var(--text-dim)">OpenCode</span></div>
+      <div class="row"><span class="dot running"></span> WS <span class="mono" style="color:var(--text-dim)">connected · 24ms</span></div>
+      <div class="row faint">v0.3.1 · gpt-4o-mini</div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs" id="crumbs"><b>Dashboard</b></div>
+      <div class="spacer"></div>
+      <span class="pill cost">Cost today <b>&nbsp;$2.41</b></span>
+      <span class="pill live"><span class="dot running"></span> Live</span>
+    </header>
+    <div class="content" id="content">
+      <!-- routes injected/toggled here -->
+    </div>
+  </div>
+</div>
+
+<!-- ================= SCREEN TEMPLATES ================= -->
+<div id="screens" style="display:none">
+
+<!-- ========== / DASHBOARD ========== -->
+<section class="route" data-route="/">
+  <div class="wrap-full">
+    <div class="page-head">
+      <div>
+        <h1>Live Monitoring</h1>
+        <p>Real-time system state · pushed over WebSocket</p>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/></svg> Refresh</button>
+      <button class="btn primary" onclick="location.hash='#/workflows'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 4 14 8-14 8V4Z"/></svg> Run workflow</button>
+    </div>
+
+    <div class="metric-row">
+      <div class="metric accent-edge">
+        <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/></svg> Agents online</div>
+        <div class="val">4<span style="font-size:var(--fs-md);color:var(--text-faint)"> / 5</span></div>
+        <div class="delta flat">1 idle · 0 error</div>
+      </div>
+      <div class="metric">
+        <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 4 14 8-14 8V4Z"/></svg> Active runs</div>
+        <div class="val">2</div>
+        <div class="delta up">Dev Pipeline · Research</div>
+      </div>
+      <div class="metric">
+        <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg> Messages today</div>
+        <div class="val">148</div>
+        <div class="delta up">+37 vs yesterday</div>
+      </div>
+      <div class="metric">
+        <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Est. cost today</div>
+        <div class="val">$2.41</div>
+        <div class="delta flat">412k tokens · gpt-4o-mini</div>
+      </div>
+    </div>
+
+    <div class="grid" style="grid-template-columns: 1.6fr 1fr;">
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><h3>Active runs</h3><div class="spacer"></div><span class="badge running"><span class="dot running"></span> 2 running</span></div>
+          <div>
+            <div class="run-row">
+              <div class="name"><b>Dev Pipeline</b><div class="mono">run_8f3a · #114</div></div>
+              <div class="prog">
+                <div class="meta"><span>Sentinel reviewing PR-92 · iteration 2</span><span>62%</span></div>
+                <div class="progress running"><i style="width:62%"></i></div>
+              </div>
+              <button class="btn sm" onclick="location.hash='#/runs/8f3a'">Open</button>
+            </div>
+            <div class="run-row">
+              <div class="name"><b>Research Pipeline</b><div class="mono">run_2c71 · #58</div></div>
+              <div class="prog">
+                <div class="meta"><span>Scout gathering sources · web_search</span><span>34%</span></div>
+                <div class="progress running"><i style="width:34%"></i></div>
+              </div>
+              <button class="btn sm" onclick="location.hash='#/runs/2c71'">Open</button>
+            </div>
+            <div class="run-row">
+              <div class="name"><b>Dev Pipeline</b><div class="mono">run_7b20 · #113</div></div>
+              <div class="prog">
+                <div class="meta"><span><span class="badge done"><span class="dot done"></span> done</span> Forge deployed build #341</span><span>100%</span></div>
+                <div class="progress"><i style="width:100%;background:var(--ok)"></i></div>
+              </div>
+              <button class="btn sm" onclick="location.hash='#/runs/7b20'">Open</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Agent status</h3><div class="spacer"></div><a href="#/agents" class="faint" style="font-size:var(--fs-sm)">View all →</a></div>
+          <div class="card-pad">
+            <div class="status-grid">
+              <div class="status-cell"><div class="avatar coder">A</div><div class="meta"><b>Atlas</b><span>Coder · gpt-4o-mini</span></div><span class="badge running"><span class="dot running"></span> running</span></div>
+              <div class="status-cell"><div class="avatar reviewer">S</div><div class="meta"><b>Sentinel</b><span>Reviewer · gpt-4o</span></div><span class="badge running"><span class="dot running"></span> running</span></div>
+              <div class="status-cell"><div class="avatar deployer">F</div><div class="meta"><b>Forge</b><span>Deployer · gpt-4o-mini</span></div><span class="badge idle"><span class="dot idle"></span> idle</span></div>
+              <div class="status-cell"><div class="avatar research">Sc</div><div class="meta"><b>Scout</b><span>Research · gpt-4o-mini</span></div><span class="badge running"><span class="dot running"></span> running</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;">
+        <div class="card-head"><h3>Live activity</h3><div class="spacer"></div><span class="badge accent"><span class="dot running"></span> streaming</span></div>
+        <div class="feed" id="liveFeed" style="overflow-y:auto;max-height:560px;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== /agents ========== -->
+<section class="route" data-route="/agents">
+  <div class="wrap-full">
+    <div class="page-head">
+      <div><h1>Agents</h1><p>5 agents · 4 online · configure identity, tools, channels and guardrails</p></div>
+      <div class="spacer"></div>
+      <div class="gap-s">
+        <button class="btn sm chip-toggle" id="viewGrid" onclick="setAgentView('grid')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Grid</button>
+        <button class="btn sm ghost" id="viewTable" onclick="setAgentView('table')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg> Table</button>
+      </div>
+      <button class="btn primary" onclick="location.hash='#/agents/new'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> New agent</button>
+    </div>
+
+    <div id="agentsGrid" class="grid grid-3"></div>
+
+    <div id="agentsTable" class="card" style="display:none">
+      <table>
+        <thead><tr><th>Agent</th><th>Role</th><th>Model</th><th>Status</th><th>Channels</th><th>Last active</th><th></th></tr></thead>
+        <tbody id="agentsTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ========== /agents/:id  EDITOR ========== -->
+<section class="route" data-route="/agents/:id">
+  <div class="wrap">
+    <div class="page-head">
+      <div class="gap-m">
+        <div class="avatar lg coder" id="ag_avatar">A</div>
+        <div>
+          <h1 id="ag_name">Atlas</h1>
+          <p><span id="ag_role">Coder</span> · <span class="mono" id="ag_id">agent_atlas</span> · created Mar 2</p>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <span class="badge running" id="ag_status"><span class="dot running"></span> running</span>
+      <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 4 14 8-14 8V4Z"/></svg> Run once</button>
+      <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Save</button>
+    </div>
+
+    <div class="grid" style="grid-template-columns: 1fr 360px;">
+      <div>
+        <div class="tabs" id="agentTabs">
+          <button class="tab active" data-tab="identity">Identity</button>
+          <button class="tab" data-tab="tools">Tools</button>
+          <button class="tab" data-tab="channels">Channels</button>
+          <button class="tab" data-tab="schedules">Schedules</button>
+          <button class="tab" data-tab="memory">Memory</button>
+          <button class="tab" data-tab="skills">Skills</button>
+          <button class="tab" data-tab="rules">Interaction rules</button>
+          <button class="tab" data-tab="guardrails">Guardrails</button>
+        </div>
+
+        <!-- Identity -->
+        <div class="tabpane active" data-tab="identity">
+          <div class="card card-pad">
+            <div class="field-row">
+              <div class="field"><label>Name</label><input class="input" value="Atlas"></div>
+              <div class="field"><label>Role</label>
+                <select class="select"><option>Coder</option><option>Reviewer</option><option>Deployer</option><option>Research</option><option>Generalist</option></select>
+              </div>
+            </div>
+            <div class="field"><label>Model</label>
+              <select class="select"><option>gpt-4o-mini</option><option>gpt-4o</option><option>gpt-4.1-mini</option></select>
+              <div class="hint">Runs server-side via the OpenCode adapter. Key never reaches the browser.</div>
+            </div>
+            <div class="field"><label>System prompt</label>
+              <textarea class="textarea" rows="7">You are Atlas, a senior software engineer agent. Given a task and reviewer feedback, write minimal, correct, well-tested code. Use file_write to produce patches in the run workspace and shell to run the test suite. Prefer small diffs. When the reviewer rejects, address every point explicitly and re-submit. Never deploy — hand off to Forge via send_message.</textarea>
+              <div class="hint">Combined at runtime with the agent's memory snapshot + allowed tools.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tools -->
+        <div class="tabpane" data-tab="tools">
+          <div class="card card-pad">
+            <div class="section-label">Tool allowlist</div>
+            <div class="list-row"><span class="dot ok"></span><div class="meta"><b>file_write</b><span class="mono"> · sandboxed to run workspace</span></div><div class="toggle on"></div></div>
+            <div class="list-row"><span class="dot ok"></span><div class="meta"><b>shell</b><span class="mono"> · allowlisted: npm, pytest, git</span></div><div class="toggle on"></div></div>
+            <div class="list-row"><span class="dot ok"></span><div class="meta"><b>calc</b><span class="mono"> · arithmetic helper</span></div><div class="toggle on"></div></div>
+            <div class="list-row"><span class="dot ok"></span><div class="meta"><b>send_message</b><span class="mono"> · agent→agent bus</span></div><div class="toggle on"></div></div>
+            <div class="list-row"><span class="dot idle"></span><div class="meta"><b>http_fetch</b><span class="mono"> · outbound HTTP GET</span></div><div class="toggle"></div></div>
+            <div class="list-row"><span class="dot idle"></span><div class="meta"><b>web_search</b><span class="mono"> · degrades to "no web" if unconfigured</span></div><div class="toggle"></div></div>
+          </div>
+        </div>
+
+        <!-- Channels -->
+        <div class="tabpane" data-tab="channels">
+          <div class="card card-pad">
+            <div class="section-label">Bound channels</div>
+            <div class="list-row"><span class="dot idle"></span><div class="meta"><b>No channel bound</b><span> — Atlas runs only inside workflows</span></div></div>
+            <div class="hint" style="margin-top:8px">Only one agent (Scout) is reachable via Telegram in this demo. Bind on the Channels screen.</div>
+            <div class="divider"></div>
+            <button class="btn sm" onclick="location.hash='#/channels'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.5 4-9 13.5-3-4.5-6-2 18-7Z"/></svg> Manage channels</button>
+          </div>
+        </div>
+
+        <!-- Schedules -->
+        <div class="tabpane" data-tab="schedules">
+          <div class="card card-pad">
+            <div class="section-label">Schedules</div>
+            <div class="list-row"><span class="dot ok"></span><div class="meta"><b>Nightly dependency audit</b><span class="mono"> · cron 0 3 * * * · last: today 03:00</span></div><div class="toggle on"></div></div>
+            <div class="list-row"><span class="dot idle"></span><div class="meta"><b>Hourly lint sweep</b><span class="mono"> · interval 1h · disabled</span></div><div class="toggle"></div></div>
+            <button class="btn sm" style="margin-top:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Add schedule</button>
+          </div>
+        </div>
+
+        <!-- Memory -->
+        <div class="tabpane" data-tab="memory">
+          <div class="card">
+            <div class="card-head"><h3>Memory entries</h3><div class="spacer"></div><span class="faint" style="font-size:var(--fs-sm)">structured K/V + notes (no embeddings)</span></div>
+            <div class="kv-row faint" style="text-transform:uppercase;font-size:var(--fs-xs)"><span>Key</span><span>Value</span><span>Kind</span><span></span></div>
+            <div class="kv-row"><span class="k">repo</span><span class="v mono">github.com/yuno/checkout-svc</span><span><span class="badge tool">fact</span></span><span class="right"><button class="btn ghost icon sm">✕</button></span></div>
+            <div class="kv-row"><span class="k">test_cmd</span><span class="v mono">pytest -q</span><span><span class="badge tool">fact</span></span><span class="right"><button class="btn ghost icon sm">✕</button></span></div>
+            <div class="kv-row"><span class="k">style</span><span class="v">Prefers small diffs, type hints, no comments unless tricky</span><span><span class="badge accent">preference</span></span><span class="right"><button class="btn ghost icon sm">✕</button></span></div>
+            <div class="kv-row"><span class="k">last_reject</span><span class="v">Sentinel: missing null check in apply_discount()</span><span><span class="badge tool">note</span></span><span class="right"><button class="btn ghost icon sm">✕</button></span></div>
+            <div style="padding:var(--sp-4)"><button class="btn sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Add entry</button></div>
+          </div>
+        </div>
+
+        <!-- Skills -->
+        <div class="tabpane" data-tab="skills">
+          <div class="card card-pad">
+            <div class="section-label">Skills (ordered tool steps)</div>
+            <div class="list-row"><div class="meta"><b>apply-and-test</b><span> · file_write → shell(pytest) → send_message(reviewer)</span></div><button class="btn ghost sm">Edit</button></div>
+            <div class="list-row"><div class="meta"><b>address-feedback</b><span> · read memory.last_reject → file_write → shell(pytest)</span></div><button class="btn ghost sm">Edit</button></div>
+            <button class="btn sm" style="margin-top:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> New skill</button>
+          </div>
+        </div>
+
+        <!-- Interaction rules -->
+        <div class="tabpane" data-tab="rules">
+          <div class="card card-pad">
+            <div class="section-label">Interaction rules — autonomous vs. approval</div>
+            <div class="list-row"><div class="meta"><b>file_write</b><span> · write patches</span></div><span class="badge ok">auto</span></div>
+            <div class="list-row"><div class="meta"><b>shell</b><span> · run tests</span></div><span class="badge ok">auto</span></div>
+            <div class="list-row"><div class="meta"><b>shell · git push</b><span> · publish branch</span></div><span class="badge warn"><span class="dot warn"></span> approval</span></div>
+            <div class="list-row"><div class="meta"><b>send_message → Forge</b><span> · request deploy</span></div><span class="badge warn"><span class="dot warn"></span> approval</span></div>
+            <div class="hint" style="margin-top:8px">Approval-gated actions pause the run with status <b>needs_approval</b> until an operator confirms.</div>
+          </div>
+        </div>
+
+        <!-- Guardrails -->
+        <div class="tabpane" data-tab="guardrails">
+          <div class="card card-pad">
+            <div class="field-row">
+              <div class="field"><label>Max cost / run (USD)</label><input class="input mono" value="0.50"></div>
+              <div class="field"><label>Max tool calls / run</label><input class="input mono" value="40"></div>
+            </div>
+            <div class="field"><label>Blocked actions</label>
+              <div class="gap-s" style="flex-wrap:wrap">
+                <span class="badge error">shell · rm -rf</span>
+                <span class="badge error">shell · curl | sh</span>
+                <span class="badge error">http_fetch · internal IPs</span>
+                <button class="btn ghost sm">+ add</button>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="list-row"><span class="dot ok"></span><div class="meta"><b>Cost ceiling enforced</b><span> · run halts + status error if exceeded</span></div><div class="toggle on"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- side: recent runs + transcript -->
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><h3>Recent runs</h3></div>
+          <div class="card-pad" style="padding-top:var(--sp-3)">
+            <div class="list-row" style="cursor:pointer" onclick="location.hash='#/runs/8f3a'"><span class="dot running"></span><div class="meta"><b>Dev Pipeline #114</b><span class="mono"> · 2 iters · running</span></div></div>
+            <div class="list-row" style="cursor:pointer" onclick="location.hash='#/runs/7b20'"><span class="dot done"></span><div class="meta"><b>Dev Pipeline #113</b><span class="mono"> · 1 iter · approved</span></div></div>
+            <div class="list-row" style="cursor:pointer"><span class="dot error"></span><div class="meta"><b>Dev Pipeline #111</b><span class="mono"> · cost ceiling hit</span></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Last transcript</h3><div class="spacer"></div><span class="badge accent mono">run_8f3a</span></div>
+          <div class="card-pad">
+            <div class="transcript">
+              <div class="tline system"><span class="gut">1</span><span class="lvl" style="background:var(--idle)"></span><span class="txt">[system] task: fix flaky discount test in checkout-svc</span></div>
+              <div class="tline"><span class="gut">2</span><span class="lvl" style="background:var(--role-coder)"></span><span class="txt"><span class="who" style="color:var(--role-coder)">Atlas</span>: Reading apply_discount(). Adding null-guard + 2 cases.</span></div>
+              <div class="tline"><span class="gut">3</span><span class="lvl" style="background:var(--accent)"></span><span class="txt">→ tool <b>file_write</b> src/discount.py (+14 −3)</span></div>
+              <div class="tline"><span class="gut">4</span><span class="lvl" style="background:var(--accent)"></span><span class="txt">→ tool <b>shell</b> pytest -q → <b style="color:var(--ok)">14 passed</b></span></div>
+              <div class="tline"><span class="gut">5</span><span class="lvl" style="background:var(--role-coder)"></span><span class="txt"><span class="who" style="color:var(--role-coder)">Atlas</span>: Tests green. Handing PR-92 to Sentinel.</span></div>
+              <div class="tline"><span class="gut">6</span><span class="lvl" style="background:var(--accent)"></span><span class="txt">→ tool <b>send_message</b> to Sentinel</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== /workflows ========== -->
+<section class="route" data-route="/workflows">
+  <div class="wrap-full">
+    <div class="page-head">
+      <div><h1>Workflows</h1><p>Wire agents into graphs with conditional + feedback edges</p></div>
+      <div class="spacer"></div>
+      <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg> Load template</button>
+      <button class="btn primary" onclick="location.hash='#/workflows/new'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> New workflow</button>
+    </div>
+
+    <div class="section-label">Templates</div>
+    <div class="grid grid-2" style="margin-bottom:var(--sp-6)">
+      <div class="card card-pad" style="border-left:3px solid var(--role-coder)">
+        <div class="gap-m" style="align-items:flex-start"><div class="avatar lg coder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></div>
+          <div style="flex:1"><h3 style="font-size:var(--fs-md);font-weight:600">Dev Pipeline</h3><p class="muted" style="font-size:var(--fs-sm)">Coder → Reviewer → Deployer with a reject→feedback loop. The headline demo flow.</p></div></div>
+        <div class="gap-s" style="margin-top:var(--sp-4);flex-wrap:wrap"><span class="badge">3 nodes</span><span class="badge">3 edges</span><span class="badge reject">1 feedback loop</span></div>
+        <button class="btn primary sm" style="margin-top:var(--sp-4)" onclick="location.hash='#/workflows/dev-pipeline'">Load &amp; edit →</button>
+      </div>
+      <div class="card card-pad" style="border-left:3px solid var(--role-research)">
+        <div class="gap-m" style="align-items:flex-start"><div class="avatar lg research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+          <div style="flex:1"><h3 style="font-size:var(--fs-md);font-weight:600">Research Pipeline</h3><p class="muted" style="font-size:var(--fs-sm)">Scout gathers sources → Analyst synthesizes → Writer drafts a brief.</p></div></div>
+        <div class="gap-s" style="margin-top:var(--sp-4);flex-wrap:wrap"><span class="badge">3 nodes</span><span class="badge">2 edges</span><span class="badge research">web_search</span></div>
+        <button class="btn sm" style="margin-top:var(--sp-4)" onclick="location.hash='#/workflows/research-pipeline'">Load &amp; edit →</button>
+      </div>
+    </div>
+
+    <div class="section-label">Your workflows</div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Workflow</th><th>Nodes / Edges</th><th>Status</th><th>Last run</th><th>Result</th><th></th></tr></thead>
+        <tbody>
+          <tr class="clickable" onclick="location.hash='#/workflows/dev-pipeline'">
+            <td><b>Dev Pipeline — checkout-svc</b><div class="mono faint" style="font-size:var(--fs-xs)">wf_dev01</div></td>
+            <td class="mono">3 / 3</td>
+            <td><span class="badge running"><span class="dot running"></span> running</span></td>
+            <td class="faint">2 min ago · #114</td>
+            <td><span class="muted">iteration 2 in review</span></td>
+            <td class="right"><button class="btn ghost sm">Open</button></td>
+          </tr>
+          <tr class="clickable" onclick="location.hash='#/workflows/research-pipeline'">
+            <td><b>Research Pipeline — Q2 LLM costs</b><div class="mono faint" style="font-size:var(--fs-xs)">wf_res02</div></td>
+            <td class="mono">3 / 2</td>
+            <td><span class="badge running"><span class="dot running"></span> running</span></td>
+            <td class="faint">just now · #58</td>
+            <td><span class="muted">gathering sources</span></td>
+            <td class="right"><button class="btn ghost sm">Open</button></td>
+          </tr>
+          <tr class="clickable" onclick="location.hash='#/workflows/dev-pipeline'">
+            <td><b>Dev Pipeline — checkout-svc</b><div class="mono faint" style="font-size:var(--fs-xs)">wf_dev01</div></td>
+            <td class="mono">3 / 3</td>
+            <td><span class="badge done"><span class="dot done"></span> done</span></td>
+            <td class="faint">26 min ago · #113</td>
+            <td><span style="color:var(--ok)">approved · deployed #341</span></td>
+            <td class="right"><button class="btn ghost sm">Open</button></td>
+          </tr>
+          <tr class="clickable">
+            <td><b>Nightly Audit</b><div class="mono faint" style="font-size:var(--fs-xs)">wf_aud03</div></td>
+            <td class="mono">1 / 0</td>
+            <td><span class="badge idle"><span class="dot idle"></span> idle</span></td>
+            <td class="faint">today 03:00</td>
+            <td><span class="muted">no findings</span></td>
+            <td class="right"><button class="btn ghost sm">Open</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ========== /workflows/:id  BUILDER ========== -->
+<section class="route" data-route="/workflows/:id">
+  <div class="builder">
+    <!-- palette -->
+    <div class="palette">
+      <h4>Run</h4>
+      <input class="input" placeholder="Task input…" value="Fix flaky discount test" style="margin-bottom:var(--sp-2);font-size:var(--fs-sm)">
+      <button class="btn primary" style="width:100%" id="runWfBtn" onclick="toggleWfRun()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 4 14 8-14 8V4Z"/></svg> Run workflow</button>
+
+      <h4>Agent nodes</h4>
+      <div class="pal-item"><svg viewBox="0 0 24 24" fill="none" stroke="var(--role-coder)" stroke-width="2"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg> Coder</div>
+      <div class="pal-item"><svg viewBox="0 0 24 24" fill="none" stroke="var(--role-reviewer)" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Reviewer</div>
+      <div class="pal-item"><svg viewBox="0 0 24 24" fill="none" stroke="var(--role-deployer)" stroke-width="2"><path d="M12 2 3 7v10l9 5 9-5V7z"/></svg> Deployer</div>
+      <div class="pal-item"><svg viewBox="0 0 24 24" fill="none" stroke="var(--role-research)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg> Research</div>
+
+      <h4>Edge condition</h4>
+      <div class="pal-item"><span class="dot ok"></span> approved</div>
+      <div class="pal-item"><span class="dot error"></span> rejected</div>
+      <div class="pal-item"><span class="faint">→</span> always</div>
+      <div class="hint" style="margin-top:var(--sp-3)">Drag a node onto the canvas, then drag port→port to draw an edge and pick its condition.</div>
+    </div>
+
+    <!-- canvas -->
+    <div class="canvas-wrap">
+      <div class="canvas-toolbar">
+        <span class="pill"><b style="color:var(--text)">Dev Pipeline</b> · <span class="mono">wf_dev01</span></span>
+        <span class="pill" id="wfRunPill" style="display:none"><span class="dot running"></span> run_8f3a · iteration 2</span>
+        <div style="flex:1"></div>
+        <span class="pill"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-3-3"/></svg> 100%</span>
+        <button class="btn sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Save</button>
+      </div>
+
+      <div class="canvas">
+        <!-- edges -->
+        <svg width="900" height="560" style="position:absolute;inset:0;pointer-events:none;overflow:visible">
+          <defs>
+            <marker id="arrOk" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="var(--ok)"/></marker>
+            <marker id="arrErr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="var(--err)"/></marker>
+            <marker id="arrDef" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="var(--text-faint)"/></marker>
+          </defs>
+          <!-- Coder(out ~ x=250,y=120) -> Reviewer(in x=350,y=300) : always -->
+          <path d="M250,120 C310,120 300,300 348,300" stroke="var(--text-faint)" stroke-width="2" fill="none" marker-end="url(#arrDef)"/>
+          <!-- Reviewer(out x=550,y=300) -> Deployer(in x=650,y=120) : approve (green) -->
+          <path d="M552,300 C620,300 600,120 648,120" stroke="var(--ok)" stroke-width="2.5" fill="none" marker-end="url(#arrOk)"/>
+          <!-- Reviewer(out x=550,y=300) -> Coder(in x=50,y=120) : reject feedback (red dashed, looping) -->
+          <path d="M450,360 C450,480 120,480 70,160" stroke="var(--err)" stroke-width="2.5" stroke-dasharray="7 5" fill="none" marker-end="url(#arrErr)"/>
+        </svg>
+
+        <!-- edge labels -->
+        <span class="edge-label always" style="left:300px;top:196px">always</span>
+        <span class="edge-label approve" style="left:600px;top:196px">approve</span>
+        <span class="edge-label reject" style="left:250px;top:460px">reject → feedback (max 3 iters)</span>
+
+        <!-- nodes -->
+        <div class="node coder active-run" style="left:50px;top:80px" onclick="location.hash='#/agents/atlas'">
+          <span class="nport in"></span><span class="nport out"></span>
+          <div class="nhead"><span class="dot running"></span><b>Atlas</b><span class="badge coder">Coder</span></div>
+          <div class="nrole">writes &amp; tests patches</div>
+          <div class="ntools"><span class="badge tool">file_write</span><span class="badge tool">shell</span><span class="badge tool">send_message</span></div>
+        </div>
+
+        <div class="node reviewer active-run" style="left:350px;top:260px" onclick="location.hash='#/agents/sentinel'">
+          <span class="nport in"></span><span class="nport out"></span>
+          <div class="nhead"><span class="dot running"></span><b>Sentinel</b><span class="badge reviewer">Reviewer</span></div>
+          <div class="nrole">approves / rejects + feedback</div>
+          <div class="ntools"><span class="badge tool">shell</span><span class="badge tool">calc</span><span class="badge tool">send_message</span></div>
+        </div>
+
+        <div class="node deployer" style="left:650px;top:80px" onclick="location.hash='#/agents/forge'">
+          <span class="nport in"></span><span class="nport out"></span>
+          <div class="nhead"><span class="dot idle"></span><b>Forge</b><span class="badge deployer">Deployer</span></div>
+          <div class="nrole">ships approved build</div>
+          <div class="ntools"><span class="badge tool">shell</span><span class="badge tool">http_fetch</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- inspector -->
+    <div class="inspector">
+      <h4>Selected edge</h4>
+      <div class="field"><label>From → To</label><input class="input" value="Sentinel → Atlas" readonly></div>
+      <div class="field"><label>Condition</label><select class="select"><option selected>rejected</option><option>approved</option><option>always</option></select></div>
+      <div class="field"><label>Label</label><input class="input" value="reject → feedback"></div>
+      <div class="field"><label>Max loop iterations</label><input class="input mono" value="3"></div>
+      <div class="divider"></div>
+      <h4>Reviewer verdict parse</h4>
+      <div class="tl-body" style="font-size:var(--fs-xs)">Output scanned for <span class="mono" style="color:var(--accent-2)">VERDICT: approved|rejected</span> + feedback block. Drives which edge fires.</div>
+      <div class="divider"></div>
+      <h4>Live run (this graph)</h4>
+      <div class="list-row"><span class="dot done"></span><div class="meta"><b>iter 1</b><span> Atlas → Sentinel → <span style="color:var(--err)">rejected</span></span></div></div>
+      <div class="list-row"><span class="dot running"></span><div class="meta"><b>iter 2</b><span> Atlas → Sentinel reviewing…</span></div></div>
+      <button class="btn sm" style="width:100%;margin-top:var(--sp-2)" onclick="location.hash='#/runs/8f3a'">Open run detail →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ========== /runs/:id ========== -->
+<section class="route" data-route="/runs/:id">
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Run detail</h1>
+        <p><span class="mono">run_8f3a</span> · Dev Pipeline — checkout-svc · #114 · started 14:21:08</p>
+      </div>
+      <div class="spacer"></div>
+      <span class="badge running"><span class="dot running"></span> running · iteration 2</span>
+      <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg> Pause</button>
+      <button class="btn danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> Stop</button>
+    </div>
+
+    <div class="metric-row" style="grid-template-columns:repeat(4,1fr)">
+      <div class="metric"><div class="label">Steps</div><div class="val">5</div><div class="delta flat">3 done · 1 running</div></div>
+      <div class="metric"><div class="label">Tokens</div><div class="val">38.2k</div><div class="delta flat">in 24.1k · out 14.1k</div></div>
+      <div class="metric accent-edge"><div class="label">Est. cost</div><div class="val">$0.18</div><div class="delta flat">ceiling $0.50</div></div>
+      <div class="metric"><div class="label">Iterations</div><div class="val">2</div><div class="delta up">1 reject fired</div></div>
+    </div>
+
+    <div class="grid" style="grid-template-columns: 1fr 420px">
+      <!-- timeline -->
+      <div class="card">
+        <div class="card-head"><h3>Execution timeline</h3><div class="spacer"></div><span class="faint" style="font-size:var(--fs-sm)">ordered steps · tool I/O · cost</span></div>
+        <div class="card-pad">
+          <div class="timeline">
+            <div class="tl-item done">
+              <div class="tl-head"><span class="avatar coder" style="width:22px;height:22px;font-size:10px">A</span><b>Atlas</b> <span class="badge coder">Coder</span> <span class="mono">14:21:09 · 2.1s</span></div>
+              <div class="tl-body">Wrote null-guard + 2 tests for <span class="mono">apply_discount()</span>. Ran suite.
+                <div class="io">→ file_write src/discount.py (+14 −3)
+→ shell pytest -q  →  14 passed
+→ send_message to Sentinel: "PR-92 ready"</div>
+                <div class="stats"><span>tok 6.4k</span><span>$0.03</span><span>3 tool calls</span></div>
+              </div>
+            </div>
+            <div class="tl-item rejected">
+              <div class="tl-head"><span class="avatar reviewer" style="width:22px;height:22px;font-size:10px">S</span><b>Sentinel</b> <span class="badge reviewer">Reviewer</span> <span class="mono">14:21:14 · 3.4s</span></div>
+              <div class="tl-body"><b style="color:var(--err)">VERDICT: rejected</b> — discount can still go negative for stacked coupons; missing boundary test.
+                <div class="io">→ shell pytest -q --cov  →  cov 91%
+verdict: rejected
+feedback: clamp discount ≥ 0; add stacked-coupon case</div>
+                <div class="stats"><span>tok 9.8k</span><span>$0.06</span><span>edge fired: <span style="color:var(--err)">reject → Atlas</span></span></div>
+              </div>
+            </div>
+            <div class="tl-item done">
+              <div class="tl-head"><span class="avatar coder" style="width:22px;height:22px;font-size:10px">A</span><b>Atlas</b> <span class="badge coder">Coder</span> <span class="mono">14:21:22 · 2.7s · iter 2</span></div>
+              <div class="tl-body">Read <span class="mono">memory.last_reject</span>, clamped discount, added stacked-coupon test.
+                <div class="io">→ file_write src/discount.py (+9 −1)
+→ shell pytest -q  →  16 passed
+→ send_message to Sentinel: "addressed; re-review"</div>
+                <div class="stats"><span>tok 7.1k</span><span>$0.04</span><span>3 tool calls</span></div>
+              </div>
+            </div>
+            <div class="tl-item running">
+              <div class="tl-head"><span class="avatar reviewer" style="width:22px;height:22px;font-size:10px">S</span><b>Sentinel</b> <span class="badge reviewer">Reviewer</span> <span class="mono">14:21:30 · running…</span></div>
+              <div class="tl-body">Re-reviewing PR-92 iteration 2…
+                <div class="io">→ shell pytest -q --cov  →  running…</div>
+                <div class="stats"><span>streaming</span><span class="dot running"></span></div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-head"><span class="avatar deployer" style="width:22px;height:22px;font-size:10px">F</span><b>Forge</b> <span class="badge deployer">Deployer</span> <span class="mono">pending</span></div>
+              <div class="tl-body faint">Awaits <span style="color:var(--ok)">approve</span> edge from Sentinel, then deploys build.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- message trail + result -->
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><h3>Inter-agent messages</h3><div class="spacer"></div><a href="#/messages" class="faint" style="font-size:var(--fs-sm)">All →</a></div>
+          <div>
+            <div class="msg"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--role-coder)" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div class="mbody"><div class="mhead"><span class="from" style="color:var(--role-coder)">Atlas</span><span class="arrow">→</span><span class="to">Sentinel</span><span class="ts">14:21:11</span></div><div class="mtext">PR-92 ready — null-guard + 2 tests, suite green.</div></div></div>
+            <div class="msg"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--err)" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div><div class="mbody"><div class="mhead"><span class="from" style="color:var(--role-reviewer)">Sentinel</span><span class="arrow">→</span><span class="to">Atlas</span><span class="ts">14:21:17</span></div><div class="mtext"><span class="mono">rejected</span> — clamp discount ≥ 0, add stacked-coupon case.</div></div></div>
+            <div class="msg"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--role-coder)" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div class="mbody"><div class="mhead"><span class="from" style="color:var(--role-coder)">Atlas</span><span class="arrow">→</span><span class="to">Sentinel</span><span class="ts">14:21:25</span></div><div class="mtext">Addressed both; 16 passing. Please re-review.</div></div></div>
+          </div>
+        </div>
+        <div class="card card-pad">
+          <div class="section-label">Final result</div>
+          <div class="tl-body faint">Pending — run in progress. On approve, Forge deploys and the result + deploy id are written here.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== /channels ========== -->
+<section class="route" data-route="/channels">
+  <div class="wrap">
+    <div class="page-head">
+      <div><h1>Channels</h1><p>External messaging connections — a human can talk to a bound agent</p></div>
+      <div class="spacer"></div>
+      <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Add channel</button>
+    </div>
+
+    <div class="grid" style="grid-template-columns: 1fr 1fr">
+      <div class="stack">
+        <div class="card card-pad">
+          <div class="gap-m" style="align-items:flex-start">
+            <div class="avatar lg" style="background:rgba(79,140,255,.18);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="m21.5 4-9 13.5-3-4.5-6-2 18-7Z"/><path d="m21.5 4-9.5 9"/></svg></div>
+            <div style="flex:1">
+              <div class="gap-s"><h3 style="font-size:var(--fs-md);font-weight:600">Telegram</h3><span class="badge connected"><span class="dot connected"></span> connected</span></div>
+              <p class="muted" style="font-size:var(--fs-sm)">Long-polling via BotFather token · no public webhook</p>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="field"><label>Bot</label><div class="mono muted">@yuno_scout_bot</div></div>
+          <div class="field"><label>Bound agent</label>
+            <div class="list-row" style="margin:0"><div class="avatar research">Sc</div><div class="meta"><b>Scout</b><span> · Research · gpt-4o-mini</span></div><span class="badge research">Research</span></div>
+          </div>
+          <div class="field"><label>Bot token</label><div class="gap-s"><span class="badge ok"><span class="dot ok"></span> set</span><span class="mono faint">env TELEGRAM_BOT_TOKEN · never shown</span></div></div>
+          <div class="gap-s"><button class="btn sm">Re-bind agent</button><button class="btn sm danger">Disconnect</button></div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="section-label">Setup help</div>
+          <ol class="muted" style="font-size:var(--fs-sm);padding-left:18px;line-height:1.7">
+            <li>Create a bot with <span class="mono">@BotFather</span>, copy the token.</li>
+            <li>Add <span class="mono">TELEGRAM_BOT_TOKEN</span> to <span class="mono">.env</span>.</li>
+            <li>Bind an agent here — its prompt + memory + tools power replies.</li>
+            <li>Message the bot; the exchange streams to live monitoring &amp; the message trail.</li>
+          </ol>
+          <div class="divider"></div>
+          <div class="muted" style="font-size:var(--fs-sm)">WhatsApp &amp; Slack are not built — the adapter layer leaves room; see the extension guide in the README.</div>
+        </div>
+      </div>
+
+      <!-- chat preview -->
+      <div class="card" style="display:flex;flex-direction:column">
+        <div class="card-head"><div class="avatar research" style="width:26px;height:26px;font-size:11px">Sc</div><h3>Scout · live conversation</h3><div class="spacer"></div><span class="badge accent"><span class="dot running"></span> live</span></div>
+        <div class="card-pad" style="flex:1">
+          <div class="chat">
+            <div class="bubble in">Hey Scout — what did the Q2 LLM cost research turn up so far?<div class="b-meta">Harry · 14:18</div></div>
+            <div class="bubble out">So far I've pulled 6 sources. Headline: gpt-4o-mini runs ~$0.15/1M input, ~$0.60/1M output — about 30× cheaper than gpt-4o for our review step. I'm cross-checking two pricing pages now.<div class="b-meta">Scout · 14:18 · used web_search</div></div>
+            <div class="bubble in">Nice. Remember we cap at $0.50 per run — does that hold?<div class="b-meta">Harry · 14:19</div></div>
+            <div class="bubble out">Yes — last Dev Pipeline run came in at $0.18 (run_8f3a). Your $0.50 ceiling has held on every run this week. I saved that to memory.<div class="b-meta">Scout · 14:19 · memory hit: cost_cap</div></div>
+            <div class="bubble in">Great, draft the brief when the run finishes.<div class="b-meta">Harry · 14:20</div></div>
+            <div class="bubble out">Will do. I'll ping you here the moment Research Pipeline #58 completes.<div class="b-meta">Scout · 14:20</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== /messages ========== -->
+<section class="route" data-route="/messages">
+  <div class="wrap">
+    <div class="page-head">
+      <div><h1>Message trail</h1><p>Unified, persisted conversation history — agent↔agent and channel</p></div>
+      <div class="spacer"></div>
+      <div class="gap-s"><span class="badge tool">312 messages</span></div>
+    </div>
+
+    <div class="filters" id="msgFilters">
+      <span class="chip active" data-f="all" onclick="filterMsgs('all')">All</span>
+      <span class="chip" data-f="agent" onclick="filterMsgs('agent')">Agent ↔ Agent</span>
+      <span class="chip" data-f="channel" onclick="filterMsgs('channel')">Channel</span>
+      <span class="chip" data-f="run" onclick="filterMsgs('run')">Run #114</span>
+      <div style="flex:1"></div>
+      <input class="input" placeholder="Search messages…" style="max-width:220px;font-size:var(--fs-sm)">
+    </div>
+
+    <div class="card" id="msgList">
+      <!-- channel -->
+      <div class="msg" data-type="channel"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><div class="mbody"><div class="mhead"><span class="from">Harry</span><span class="arrow">→</span><span class="to">Scout</span><span class="badge tool">telegram · inbound</span><span class="ts">14:20:02</span></div><div class="mtext">Great, draft the brief when the run finishes.</div></div></div>
+      <div class="msg" data-type="channel"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div><div class="mbody"><div class="mhead"><span class="from" style="color:var(--role-research)">Scout</span><span class="arrow">→</span><span class="to">Harry</span><span class="badge tool">telegram · outbound</span><span class="ts">14:20:05</span></div><div class="mtext">Will do. I'll ping you here the moment Research Pipeline #58 completes.</div></div></div>
+      <!-- run 114 agent -->
+      <div class="msg" data-type="agent run"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--role-coder)" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div class="mbody"><div class="mhead"><span class="from" style="color:var(--role-coder)">Atlas</span><span class="arrow">→</span><span class="to">Sentinel</span><span class="badge accent mono">run_8f3a</span><span class="ts">14:21:25</span></div><div class="mtext">Addressed both points; <span class="mono">16 passing</span>. Please re-review.</div></div></div>
+      <div class="msg" data-type="agent run"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--err)" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div><div class="mbody"><div class="mhead"><span class="from" style="color:var(--role-reviewer)">Sentinel</span><span class="arrow">→</span><span class="to">Atlas</span><span class="badge accent mono">run_8f3a</span><span class="ts">14:21:17</span></div><div class="mtext"><span class="mono">VERDICT: rejected</span> — clamp discount ≥ 0; add stacked-coupon boundary test.</div></div></div>
+      <div class="msg" data-type="agent run"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--role-coder)" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div class="mbody"><div class="mhead"><span class="from" style="color:var(--role-coder)">Atlas</span><span class="arrow">→</span><span class="to">Sentinel</span><span class="badge accent mono">run_8f3a</span><span class="ts">14:21:11</span></div><div class="mtext">PR-92 ready — null-guard + 2 tests, suite green.</div></div></div>
+      <!-- research run agent -->
+      <div class="msg" data-type="agent run"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--role-research)" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div class="mbody"><div class="mhead"><span class="from" style="color:var(--role-research)">Scout</span><span class="arrow">→</span><span class="to">Vega (Analyst)</span><span class="badge accent mono">run_2c71</span><span class="ts">14:19:48</span></div><div class="mtext">Sent 6 sources on Q2 LLM pricing. Highest confidence on OpenAI + Anthropic pages.</div></div></div>
+      <!-- channel earlier -->
+      <div class="msg" data-type="channel"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><div class="mbody"><div class="mhead"><span class="from">Harry</span><span class="arrow">→</span><span class="to">Scout</span><span class="badge tool">telegram · inbound</span><span class="ts">14:18:31</span></div><div class="mtext">Hey Scout — what did the Q2 LLM cost research turn up so far?</div></div></div>
+      <div class="msg" data-type="channel"><div class="dir"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div><div class="mbody"><div class="mhead"><span class="from" style="color:var(--role-research)">Scout</span><span class="arrow">→</span><span class="to">Harry</span><span class="badge tool">telegram · outbound</span><span class="ts">14:18:44</span></div><div class="mtext">6 sources pulled — gpt-4o-mini ~30× cheaper than gpt-4o for review. Cross-checking pricing now.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== /settings ========== -->
+<section class="route" data-route="/settings">
+  <div class="wrap">
+    <div class="page-head">
+      <div><h1>Settings</h1><p>Runtime, provider &amp; cost configuration · single-operator local tool</p></div>
+      <div class="spacer"></div>
+      <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Save</button>
+    </div>
+
+    <div class="grid" style="grid-template-columns: 1fr 1fr">
+      <div class="stack">
+        <div class="card card-pad">
+          <div class="section-label">Execution runtime</div>
+          <div class="field"><label>Engine</label>
+            <div class="list-row"><span class="dot connected"></span><div class="meta"><b>OpenCode</b><span class="mono"> · opencode serve · :4096</span></div><span class="badge ok">active</span></div>
+            <div class="list-row"><span class="dot idle"></span><div class="meta"><b>DirectLLM (OpenAI)</b><span> · fallback if binary absent</span></div><span class="badge idle">standby</span></div>
+            <div class="hint">If the OpenCode binary is missing at boot, the platform auto-selects DirectLLM so the demo never hard-fails.</div>
+          </div>
+          <div class="divider"></div>
+          <div class="field"><label>Default model</label><select class="select"><option>gpt-4o-mini</option><option>gpt-4o</option><option>gpt-4.1-mini</option></select></div>
+          <div class="field"><label>Reviewer model (verdict quality)</label><select class="select"><option>gpt-4o</option><option selected>gpt-4o-mini</option></select></div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="section-label">Real-time transport</div>
+          <div class="list-row"><span class="dot running"></span><div class="meta"><b>WebSocket</b><span class="mono"> · ws://localhost:8787 · 24ms · connected</span></div><div class="toggle on"></div></div>
+          <div class="hint">FE↔BE live updates: status, logs, messages, run progress, cost.</div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card card-pad">
+          <div class="section-label">Provider keys — status only (values never shown)</div>
+          <div class="list-row"><span class="dot ok"></span><div class="meta"><b>OPENAI_API_KEY</b><span class="mono"> · env · powers runtime turns</span></div><span class="badge ok">set</span></div>
+          <div class="list-row"><span class="dot ok"></span><div class="meta"><b>TELEGRAM_BOT_TOKEN</b><span class="mono"> · env · @yuno_scout_bot</span></div><span class="badge ok">set</span></div>
+          <div class="list-row"><span class="dot idle"></span><div class="meta"><b>SEARCH_API_KEY</b><span class="mono"> · web_search degrades to "no web"</span></div><span class="badge idle">unset</span></div>
+          <div class="hint">Keys live in an untracked <span class="mono">.env</span> / Railway secret. The browser never receives them.</div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="section-label">Cost rates (estimate = tokens × rate)</div>
+          <div class="field-row">
+            <div class="field"><label>Input $ / 1M tok</label><input class="input mono" value="0.15"></div>
+            <div class="field"><label>Output $ / 1M tok</label><input class="input mono" value="0.60"></div>
+          </div>
+          <div class="field"><label>Daily soft cap (USD)</label><input class="input mono" value="10.00"><div class="hint">Dashboard warns when the day's estimate crosses this.</div></div>
+          <div class="divider"></div>
+          <div class="gap-s muted" style="font-size:var(--fs-sm)"><span class="badge tool">SQLite</span> agents · memory · workflow state · runs · messages all persisted to <span class="mono">yuno.db</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /#screens -->
+
+<script>
+/* ---------------- Data ---------------- */
+const AGENTS = [
+  { id:'atlas',    name:'Atlas',    role:'coder',    Role:'Coder',    model:'gpt-4o-mini', status:'running', desc:'Senior engineer agent. Writes minimal, tested patches and hands PRs to the reviewer.', channels:[], tools:['file_write','shell','send_message'], last:'2 min ago', av:'A' },
+  { id:'sentinel', name:'Sentinel', role:'reviewer', Role:'Reviewer', model:'gpt-4o',      status:'running', desc:'Strict code reviewer. Emits an approved/rejected verdict + feedback that drives the loop.', channels:[], tools:['shell','calc','send_message'], last:'just now', av:'S' },
+  { id:'forge',    name:'Forge',    role:'deployer', Role:'Deployer', model:'gpt-4o-mini', status:'idle',    desc:'Deploys approved builds, runs smoke checks, reports the deploy id back to the run.', channels:[], tools:['shell','http_fetch'], last:'26 min ago', av:'F' },
+  { id:'scout',    name:'Scout',    role:'research', Role:'Research', model:'gpt-4o-mini', status:'running', desc:'Research agent reachable on Telegram. Gathers sources and answers humans with memory.', channels:['telegram'], tools:['web_search','http_fetch','send_message'], last:'just now', av:'Sc' },
+  { id:'vega',     name:'Vega',     role:'research', Role:'Analyst',  model:'gpt-4o-mini', status:'idle',    desc:'Analyst agent. Synthesizes Scout’s sources into a structured brief for the writer.', channels:[], tools:['calc','send_message'], last:'5 min ago', av:'V' },
+];
+
+/* ---------------- Render agents ---------------- */
+function renderAgents(){
+  const grid = document.getElementById('agentsGrid');
+  const tb = document.getElementById('agentsTbody');
+  if(!grid || !tb) return;
+  grid.innerHTML = AGENTS.map(a=>`
+    <div class="agent-card ${a.role}" onclick="location.hash='#/agents/${a.id}'">
+      <div class="top">
+        <div class="avatar ${a.role}">${a.av}</div>
+        <div class="meta"><h3>${a.name}</h3><div class="role">${a.Role} · <span class="mono">${a.model}</span></div></div>
+        <span class="badge ${a.status}"><span class="dot ${a.status}"></span> ${a.status}</span>
+      </div>
+      <div class="desc">${a.desc}</div>
+      <div class="foot">
+        ${a.tools.map(t=>`<span class="badge tool">${t}</span>`).join('')}
+        ${a.channels.includes('telegram')?'<span class="badge accent">telegram</span>':''}
+        <span style="margin-left:auto" class="mono">${a.last}</span>
+      </div>
+    </div>`).join('');
+  tb.innerHTML = AGENTS.map(a=>`
+    <tr class="clickable" onclick="location.hash='#/agents/${a.id}'">
+      <td><div class="agent-cell"><div class="avatar ${a.role}">${a.av}</div><div class="meta"><b>${a.name}</b><span class="mono">agent_${a.id}</span></div></div></td>
+      <td><span class="badge ${a.role}">${a.Role}</span></td>
+      <td class="mono muted">${a.model}</td>
+      <td><span class="badge ${a.status}"><span class="dot ${a.status}"></span> ${a.status}</span></td>
+      <td>${a.channels.includes('telegram')?'<span class="badge accent">telegram</span>':'<span class="faint">—</span>'}</td>
+      <td class="faint">${a.last}</td>
+      <td class="right nowrap">
+        <button class="btn ghost sm" onclick="event.stopPropagation();location.hash='#/agents/${a.id}'">Edit</button>
+        <button class="btn ghost sm danger" onclick="event.stopPropagation()">Delete</button>
+      </td>
+    </tr>`).join('');
+}
+function setAgentView(v){
+  document.getElementById('agentsGrid').style.display = v==='grid'?'grid':'none';
+  document.getElementById('agentsTable').style.display = v==='table'?'block':'none';
+  document.getElementById('viewGrid').className = 'btn sm'+(v==='grid'?'':' ghost');
+  document.getElementById('viewTable').className = 'btn sm'+(v==='table'?'':' ghost');
+}
+
+/* ---------------- Agent editor hydrate ---------------- */
+function hydrateAgent(id){
+  const a = AGENTS.find(x=>x.id===id) || (id==='new'?{id:'new',name:'New agent',Role:'Coder',role:'coder',status:'idle',av:'+'}:AGENTS[0]);
+  const set=(el,t)=>{const e=document.getElementById(el); if(e)e.textContent=t;};
+  set('ag_name',a.name); set('ag_role',a.Role); set('ag_id','agent_'+a.id);
+  const av=document.getElementById('ag_avatar'); if(av){av.textContent=a.av;av.className='avatar lg '+a.role;}
+  const st=document.getElementById('ag_status'); if(st){st.className='badge '+a.status; st.innerHTML=`<span class="dot ${a.status}"></span> ${a.status}`;}
+}
+
+/* ---------------- Tabs ---------------- */
+document.addEventListener('click', e=>{
+  const tab = e.target.closest('.tab');
+  if(tab){
+    const cont = tab.closest('section');
+    cont.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    cont.querySelectorAll('.tabpane').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    cont.querySelector(`.tabpane[data-tab="${tab.dataset.tab}"]`).classList.add('active');
+  }
+  const tog = e.target.closest('.toggle');
+  if(tog) tog.classList.toggle('on');
+});
+
+/* ---------------- Message filter ---------------- */
+function filterMsgs(f){
+  document.querySelectorAll('#msgFilters .chip').forEach(c=>c.classList.toggle('active', c.dataset.f===f));
+  document.querySelectorAll('#msgList .msg').forEach(m=>{
+    const t=(m.dataset.type||'');
+    m.style.display = (f==='all'|| t.includes(f)) ? 'flex':'none';
+  });
+}
+
+/* ---------------- Workflow run toggle ---------------- */
+function toggleWfRun(){
+  const pill=document.getElementById('wfRunPill');
+  const btn=document.getElementById('runWfBtn');
+  const on = pill.style.display==='none';
+  pill.style.display = on?'inline-flex':'none';
+  btn.innerHTML = on
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg> Running…'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 4 14 8-14 8V4Z"/></svg> Run workflow';
+}
+
+/* ---------------- Live feed ---------------- */
+const FEED = [
+  {t:'14:21:30', c:'var(--accent-2)', ic:'<circle cx="12" cy="12" r="9"/>', b:'<b>Sentinel</b> re-reviewing <span class="mono">PR-92</span> iteration 2'},
+  {t:'14:21:25', c:'var(--role-coder)', ic:'<path d="M5 12h14M13 6l6 6-6 6"/>', b:'<b>Atlas</b> → Sentinel: addressed feedback, 16 passing'},
+  {t:'14:21:22', c:'var(--accent)', ic:'<path d="M4 7h16M4 12h10M4 17h7"/>', b:'<b>Atlas</b> tool <span class="mono">shell pytest</span> → 16 passed'},
+  {t:'14:21:17', c:'var(--err)', ic:'<path d="M18 6 6 18M6 6l12 12"/>', b:'<b>Sentinel</b> verdict <span class="mono">rejected</span> — reject edge fired'},
+  {t:'14:20:05', c:'var(--ok)', ic:'<path d="M12 5v14M5 12l7 7 7-7"/>', b:'<b>Scout</b> → Telegram: ping when #58 completes'},
+  {t:'14:20:02', c:'var(--accent-2)', ic:'<path d="M12 19V5M5 12l7-7 7 7"/>', b:'<b>Harry</b> via Telegram → Scout'},
+  {t:'14:19:48', c:'var(--role-research)', ic:'<circle cx="11" cy="11" r="7"/><path d="m21 21-3-3"/>', b:'<b>Scout</b> web_search returned 6 sources'},
+  {t:'14:19:02', c:'var(--ok)', ic:'<path d="M5 13l4 4L19 7"/>', b:'Run <span class="mono">#113</span> approved · Forge deployed build #341'},
+];
+function renderFeed(){
+  const f=document.getElementById('liveFeed'); if(!f) return;
+  f.innerHTML = FEED.map(x=>`<div class="feed-item"><span class="ts">${x.t}</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="${x.c}" stroke-width="2">${x.ic}</svg></span><span class="body">${x.b}</span></div>`).join('');
+}
+let feedClock;
+function startFeed(){
+  stopFeed();
+  feedClock = setInterval(()=>{
+    const f=document.getElementById('liveFeed'); if(!f) return;
+    const now=new Date();
+    const ts=now.toTimeString().slice(0,8);
+    const samples=[
+      {c:'var(--accent)', ic:'<path d="M4 7h16M4 12h10M4 17h7"/>', b:'<b>Sentinel</b> tool <span class="mono">shell pytest --cov</span> running'},
+      {c:'var(--role-research)', ic:'<circle cx="11" cy="11" r="7"/><path d="m21 21-3-3"/>', b:'<b>Scout</b> fetched source <span class="mono">openai.com/pricing</span>'},
+      {c:'var(--accent-2)', ic:'<path d="M12 2 3 7v10l9 5 9-5V7z"/>', b:'cost tick · run_8f3a est <span class="mono">$0.18</span>'},
+    ];
+    const s=samples[Math.floor(Math.random()*samples.length)];
+    const div=document.createElement('div');
+    div.className='feed-item';
+    div.innerHTML=`<span class="ts">${ts}</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="${s.c}" stroke-width="2">${s.ic}</svg></span><span class="body">${s.b}</span>`;
+    f.prepend(div);
+    while(f.children.length>14) f.removeChild(f.lastChild);
+  },4000);
+}
+function stopFeed(){ if(feedClock) clearInterval(feedClock); }
+
+/* ---------------- Router ---------------- */
+const CRUMB = {
+  '/':'Dashboard', '/agents':'Agents', '/workflows':'Workflows',
+  '/channels':'Channels', '/messages':'Message trail', '/settings':'Settings'
+};
+function route(){
+  let hash = location.hash.replace(/^#/,'') || '/';
+  const parts = hash.split('/').filter(Boolean); // e.g. ['agents','atlas']
+  let pattern='/', param=null, crumb='Dashboard';
+
+  if(parts[0]==='agents' && parts[1]){ pattern='/agents/:id'; param=parts[1]; crumb='Agents › '+ (parts[1]==='new'?'New':param); }
+  else if(parts[0]==='agents'){ pattern='/agents'; crumb='Agents'; }
+  else if(parts[0]==='workflows' && parts[1]){ pattern='/workflows/:id'; param=parts[1]; crumb='Workflows › '+param; }
+  else if(parts[0]==='workflows'){ pattern='/workflows'; crumb='Workflows'; }
+  else if(parts[0]==='runs' && parts[1]){ pattern='/runs/:id'; param=parts[1]; crumb='Run › '+param; }
+  else if(parts[0]){ pattern='/'+parts[0]; crumb=CRUMB[pattern]||parts[0]; }
+  else { pattern='/'; crumb='Dashboard'; }
+
+  // show matching screen
+  document.querySelectorAll('#content > .route').forEach(s=>s.classList.remove('active'));
+  const tpl = document.querySelector(`#screens [data-route="${pattern}"]`);
+  // we move screens into content lazily once
+  let live = document.querySelector(`#content > [data-route="${pattern}"]`);
+  if(!live && tpl){ live = tpl.cloneNode(true); document.getElementById('content').appendChild(live); }
+  if(live) live.classList.add('active');
+
+  // crumbs
+  document.getElementById('crumbs').innerHTML = '<b>'+crumb.split(' › ').join('</b> › <span class="faint">')+(crumb.includes('›')?'</span>':'</b>');
+
+  // nav active
+  document.querySelectorAll('#nav a').forEach(a=>{
+    const r=a.dataset.route;
+    a.classList.toggle('active', r===pattern || (r==='/agents'&&pattern==='/agents/:id') || (r==='/workflows'&&pattern==='/workflows/:id'));
+  });
+
+  // per-screen hydrate
+  stopFeed();
+  if(pattern==='/'){ renderFeed(); startFeed(); }
+  if(pattern==='/agents'){ renderAgents(); setAgentView('grid'); }
+  if(pattern==='/agents/:id'){ hydrateAgent(param); }
+
+  document.getElementById('content').scrollTop=0;
+}
+window.addEventListener('hashchange', route);
+window.addEventListener('DOMContentLoaded', ()=>{ if(!location.hash) location.hash='#/'; route(); });
+</script>
+</body>
+</html>

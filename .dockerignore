@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+server/data
+run-workspaces
+.git
+.env
+.env.*
+demo/audio
+demo/clips
+demo/frames
+*.log
